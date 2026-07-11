@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            margin: 0; 
+            background: linear-gradient(45deg, #fce4ec, #f8bbd0, #e1bee7);
+            background-size: 400% 400%;
+            animation: gradientBG 10s ease infinite;
+            font-family: 'Poppins', sans-serif; 
+            display: flex; justify-content: center; align-items: center; min-height: 100vh; 
+        }
+        @keyframes gradientBG { 0% {background-position: 0% 50%;} 50% {background-position: 100% 50%;} 100% {background-position: 0% 50%;} }
+        
+        .card { 
+            width: 95%; max-width: 500px;
+            background: rgba(255, 255, 255, 0.95); 
+            border-radius: 50px; 
+            box-shadow: 0 25px 60px rgba(0,0,0,0.2); 
+            padding: 40px; text-align: center;
+            border: 8px double #d81b60;
+            position: relative;
+        }
+
+        .card::before { content: "💗💓"; font-size: 20px; color: #d81b60; }
+        
+        .birthday-photo { width: 100%; height: 250px; border-radius: 40px; object-fit: cover; margin-bottom: 25px; border: 5px solid #f8bbd0; }
+        
+        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 25px 0; }
+        .num-btn { padding: 20px; border: none; border-radius: 20px; background: #d81b60; color: white; font-size: 1rem; cursor: pointer; transition: 0.3s; }
+        .num-btn:hover { background: #ad1457; transform: scale(1.05); }
+        
+        h3 { font-family: 'Dancing Script', cursive; color: #d81b60; font-size: 2.5rem; margin: 15px 0; }
+        input { width: 85%; padding: 20px; margin: 15px 0; border: 3px solid #fce4ec; border-radius: 30px; text-align: center; font-size: 1rem; letter-spacing: 5px; }
+        button { background: #d81b60; color: white; border: none; padding: 18px 45px; border-radius: 30px; cursor: pointer; font-weight: bold; font-size: 1rem; }
+        
+        /* Single Image slide style */
+        .single-img { width: 100%; height: 150px; border-radius: 30px; object-fit: contain; border: 5px solid #fce4ec; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="card" id="app">
+    <div id="step-0">
+        <img src="birthday-banner.jpg" class="birthday-photo" alt="Birthday">
+        <p style="font-size: 1rem;">Hint:Enaku romba special-ana year..unkitta solliirukenn? ❤️</p>
+        <input type="text" id="pass" readonly placeholder="YEAR">
+        <div class="keypad">
+            <button class="num-btn" onclick="addNum(1)">1</button><button class="num-btn" onclick="addNum(2)">2</button><button class="num-btn" onclick="addNum(3)">3</button>
+            <button class="num-btn" onclick="addNum(4)">4</button><button class="num-btn" onclick="addNum(5)">5</button><button class="num-btn" onclick="addNum(6)">6</button>
+            <button class="num-btn" onclick="addNum(7)">7</button><button class="num-btn" onclick="addNum(8)">8</button><button class="num-btn" onclick="addNum(9)">9</button>
+            <button class="num-btn" style="background:#ad1457" onclick="document.getElementById('pass').value=''">C</button>
+            <button class="num-btn" onclick="addNum(0)">0</button>
+            <button class="num-btn" style="background:#2e7d32" onclick="checkPass()">OK</button>
+        </div>
+    </div>
+    <div id="step-1" style="display:none;"></div>
+</div>
+<script>
+    let currentQ = 0, currentImgIdx = 0;
+    let allAnswers = []; // Answers-ai store panna indha variable-ai add panniruken
+
+    const qData = [
+        {q: "Namma friends aagurathuku unkita naa ketta first visiyam enna?", a: "phone number", imgs: ["https://i.supaimg.com/e59eb96e-ce11-4ef8-8c4f-c7825d237710/04271b6e-a3aa-4e35-9fad-0f555841c39a.jpg", "https://i.supaimg.com/e59eb96e-ce11-4ef8-8c4f-c7825d237710/5b50862b-9802-4d36-a9c0-4a9fcdef7e17.jpg"]},
+        {q: "Namma friendship idhanala idhukaga form aachunu nee nenaikurathu edhu?", a: "trust", imgs: ["https://i.supaimg.com/e59eb96e-ce11-4ef8-8c4f-c7825d237710/4ed05924-a93c-4757-a338-4c43d03da79e.jpg", "https://i.supaimg.com/e59eb96e-ce11-4ef8-8c4f-c7825d237710/f02dd082-3caf-4415-a33f-27e71f834787.jpg"]},
+        {q: "Enkitta pudichathu pudikaathathu & unkitta enakku pudichathu pudikaathathu enna?", a: "love", imgs: ["https://i.supaimg.com/e59eb96e-ce11-4ef8-8c4f-c7825d237710/00200a54-4f37-4716-b6ea-19dd982eef88.jpg", "https://i.supaimg.com/e59eb96e-ce11-4ef8-8c4f-c7825d237710/fcc3c1cd-956b-4090-a935-d8bf2c9ae148.jpg"]},
+        {q: "Idhu varaikum namma share pannikaatha oru secret...?", a: "no", imgs: ["https://i.supaimg.com/e59eb96e-ce11-4ef8-8c4f-c7825d237710/b49c3eb6-25a7-4a33-a6c5-06eee33f0a63.jpg", "https://i.supaimg.com/e59eb96e-ce11-4ef8-8c4f-c7825d237710/6fe5509e-a711-4e43-8772-3159440cbe91.jpg", "https://i.supaimg.com/e59eb96e-ce11-4ef8-8c4f-c7825d237710/e5b88252-2803-4722-b858-bc1ced047af4.jpg"]}
+    ];
+
+    function addNum(n) { let p = document.getElementById('pass'); if(p.value.length < 4) p.value += n; }
+    
+    function checkPass() {
+        if(document.getElementById('pass').value == "2023") showQ();
+        else { alert("thappa podrapaa😔!"); document.getElementById('pass').value = ""; }
+    }
+
+    function showQ() {
+        document.getElementById('step-0').style.display = 'none';
+        document.getElementById('step-1').style.display = 'block';
+        document.getElementById('step-1').innerHTML = `
+            <div style="padding: 20px;">
+                <h3> Question ${currentQ + 1}✨</h3>
+                <p style="font-size: 1rem;">${qData[currentQ].q}</p>
+                <input type="text" id="ans" placeholder="Answer..." style="width:80%; font-size:1.1rem;">
+                <br><button onclick="validate()">Submit 💌</button>
+            </div>
+        `;
+    }
+
+    function validate() {
+        let userAns = document.getElementById('ans').value.toLowerCase().trim();
+        let correctAns = qData[currentQ].a.toLowerCase();
+
+        // 1st question strict check
+        if (currentQ === 0) {
+            if (userAns.includes(correctAns)) {
+                allAnswers.push("Q1: " + userAns); // Answer store aagum
+                currentImgIdx = 0; showImage();
+            } else { alert("Ayyoo, adhu illa.. correct-a try pannunga! 🤨😁"); }
+        } else {
+            // Meethi questions
+            if (userAns !== "") {
+                allAnswers.push("Q" + (currentQ + 1) + ": " + userAns); // Answer store aagum
+                currentImgIdx = 0; showImage();
+            } else { alert("Answer type pannunga! 💌"); }
+        }
+    }
+
+    function showImage() {
+        document.getElementById('step-1').innerHTML = `
+            <h3>Memory ${currentImgIdx + 1}😍</h3>
+            <img src="${qData[currentQ].imgs[currentImgIdx]}" class="single-img">
+            <br><button onclick="nextStep()">Next ➡️</button>
+        `;
+    }
+
+    function nextStep() {
+        if(currentImgIdx < qData[currentQ].imgs.length - 1) {
+            currentImgIdx++;
+            showImage();
+        } else {
+            nextQ();
+        }
+    }
+
+    function nextQ() { 
+        currentQ++; 
+        if(currentQ < qData.length) showQ(); 
+        else showFinal(); 
+    }
+    
+    function showFinal() { 
+        document.getElementById('step-1').innerHTML = `
+            <h3>Hey Mentaleyy Happiest Birthday daa!🥰✨🎉</h3>
+            <p>Ella questionsum mudichachuu..ipo unnoda final note🤩🤗🩵</p>
+            <textarea id="reply" placeholder="Unnoda special message..." style="width:85%; height:120px; border-radius:20px; padding:15px; font-size:1rem; border:2px solid #f8bbd0; margin-bottom:15px;"></textarea>
+            <br>
+            <button onclick="sendToInsta()">Send Reply to Insta😁</button>
+        `; 
+    }
+
+    function sendToInsta() { 
+        let reply = document.getElementById('reply').value;
+        // Ella answers + note-ai combine pannuvom
+        let fullMessage = "--- Birthday Quiz Answers ---\n" + allAnswers.join("\n") + "\n\n--- Special Note ---\n" + reply;
+        
+        // Copy to clipboard
+        navigator.clipboard.writeText(fullMessage).then(() => {
+            alert("Ella answers-um copy aayiduchi! Instagram chat-la paste panni anuppunga! 💖");
+            window.location.href = "https://www.instagram.com/ms_duskydreams_14/";
+        });
+    }
+</script>
+</script>
+</body>
+</html>
+  
